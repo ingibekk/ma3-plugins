@@ -2,7 +2,7 @@
 
 **Multi Drive Showfile Saver (v1.0)** saves the current showfile to the internal drive and to every USB drive you have chosen, in one go. It runs without any popup. Only the `Config` call opens one, where you choose the extra drives.
 
-> **Tested version:** Not yet tested on a console or in onPC. The logic has only been run against a simulated MA3 environment. Try it with a spare showfile and USB drive before you rely on it.
+> **Tested version:** Saving to the internal drive and a USB drive works in grandMA3 onPC 2.5.1 on Windows. Not yet tested on a console. Try it with a spare showfile before you rely on it.
 
 ## Usage
 
@@ -49,5 +49,5 @@ The result for each drive is shown in the **System Monitor** and the **Command L
 
 - **Not connected, skipped:** The show is still saved to all other drives.
 - **Drives with the same name:** Drives are recognized by name and path. A drive that moves to another port or drive letter is still found by its name, unless several connected drives share that name. Give each drive its own name to avoid this.
-- **No new file was seen:** MA3 accepted the save, but the plugin could not see an updated file on that drive within 5 seconds. Check the drive in the Backup menu. This can also appear when saving twice within a couple of seconds.
+- **MA3 accepted the save, but the file "was not found" or "looks unchanged":** The plugin could not see an updated file within 5 seconds. The message names the folder it checked, so look there. This can also appear when saving twice within a couple of seconds.
 - **The show has no name yet:** Save it once from the Backup menu first.

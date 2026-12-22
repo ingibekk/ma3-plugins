@@ -199,10 +199,25 @@ end
 -- SAVING
 --------------------------------------------------------------------------------
 
--- Returns "size/time" of the showfile on a drive, or nil if it is not there (or can't be read)
-local function fileStamp(drive, showName)
+-- Returns the folder where MA3 keeps the showfiles on a drive
+local function showFolder(drive)
+    if drive.type == "Internal" then
+        return GetPath(Enums.PathType.Showfiles)
+    end
+
+    -- Built by hand instead of with GetPathOverrideFor, which returns the "first found" path and so gives
+    -- no guarantee that it is on this drive. The folder layout is the same on every external drive.
+    local sep = GetPathSeparator()
+    local root = drive.path:gsub("[/\\]+$", "")
+    if root:lower():match("[^/\\]*$") ~= "grandma3" then
+        root = root .. sep .. "grandMA3"
+    end
+    return root .. sep .. "shared" .. sep .. "shows"
+end
+
+-- Returns "size/time" of the showfile in a folder, or nil if it is not there (or can't be read)
+local function fileStamp(folder, showName)
     local ok, stamp = pcall(function()
-        local folder = GetPathOverrideFor(Enums.PathType.Showfiles, drive.path)
         local wanted = (showName .. ".show"):lower()
         for _, file in ipairs(DirList(folder, "*.show")) do
             if tostring(file.name):lower() == wanted then
@@ -221,7 +236,8 @@ end
 
 -- Saves to one drive. Returns true only if the file on that drive was seen to change.
 local function saveTo(drive, showName)
-    local before = fileStamp(drive, showName)
+    local folder = showFolder(drive)
+    local before = fileStamp(folder, showName)
 
     -- Never save after a failed Select, because the show would go to the previously selected drive
     local selected, selectAnswer = runCommand("Select Drive " .. drive.index)
@@ -237,9 +253,10 @@ local function saveTo(drive, showName)
         return false
     end
 
+    local after = nil
     local deadline = os.time() + CONFIRM_TIMEOUT
     repeat
-        local after = fileStamp(drive, showName)
+        after = fileStamp(folder, showName)
         if after and after ~= before then
             info("%s: saved.", drive.name)
             return true
@@ -247,7 +264,8 @@ local function saveTo(drive, showName)
         coroutine.yield(0.2)
     until os.time() > deadline
 
-    fail("%s: no new '%s.show' was seen on the drive. Check it before relying on this backup.", drive.name, showName)
+    fail("%s: MA3 accepted the save, but '%s.show' %s in %s. Check it before relying on this backup.",
+        drive.name, showName, after and "looks unchanged" or "was not found", folder)
     return false
 end
 
