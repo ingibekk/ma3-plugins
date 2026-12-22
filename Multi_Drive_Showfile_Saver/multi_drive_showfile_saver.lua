@@ -2,7 +2,7 @@
 -- Saves the current showfile to the internal drive and to every USB drive chosen in Config.
 --
 -- Usage:
---   Plugin <ID>            -> Saves straight away, without any popup
+--   Plugin <ID>            -> Saves straight away. A popup only appears if a drive could not be saved to
 --   Plugin <ID> "Config"   -> Opens the popup for choosing the extra drives
 
 local PLUGIN_NAME = "Multi Drive Showfile Saver"
@@ -140,8 +140,8 @@ local function config()
     local saved = loadSelection()
     local found = matchDrives(saved, connected)
 
-    -- One checkbox per connected drive, plus one per chosen drive that is unplugged right now,
-    -- so that opening Config without all drives connected does not lose any of them
+    -- One checkbox per drive that is plugged in right now. Chosen drives that are unplugged are not listed,
+    -- so saving the settings removes them.
     local entries = {}
     for _, drive in ipairs(connected) do
         local ticked = false
@@ -151,20 +151,6 @@ local function config()
         local suffix = drive.type ~= "Removeable" and " [" .. drive.type .. "]" or ""
         table.insert(entries, { drive = drive, ticked = ticked, suffix = suffix })
     end
-    for i, drive in ipairs(saved) do
-        if not found[i] then
-            table.insert(entries, { drive = drive, ticked = true, suffix = " (not connected)" })
-        end
-    end
-
-    if #entries == 0 then
-        MessageBox({
-            title = PLUGIN_NAME,
-            message = "No extra drives found.\nConnect a USB drive and open Config again.",
-            commands = { { value = 0, name = "OK" } }
-        })
-        return
-    end
 
     -- Numbered labels keep the checkboxes in order and make every label unique
     local states = {}
@@ -173,14 +159,19 @@ local function config()
         table.insert(states, { name = entry.label, state = entry.ticked })
     end
 
+    local message = "Select the drives to save to.\nThe internal drive is always included."
+    if #entries == 0 then
+        message = "No extra drives are plugged in.\nSave Settings now means saving to the internal drive only."
+    end
+
     local result = MessageBox({
         title = PLUGIN_NAME,
-        message = "Select the drives to save to.\nThe internal drive is always included.",
+        message = message,
         commands = {
             { value = 1, name = "Save Settings" },
             { value = 0, name = "Cancel" }
         },
-        states = states
+        states = #states > 0 and states or nil
     })
 
     if not result or not result.success or result.result ~= 1 then
@@ -333,18 +324,26 @@ local function copyTo(drive, fileName, data)
     return true
 end
 
+-- Saves to all drives. Returns a list of what went wrong, which is empty if every drive was saved to.
 local function saveAll()
+    local problems = {}
+    local function problem(fmt, ...)
+        local text = string.format(fmt, ...)
+        fail("%s", text)
+        table.insert(problems, text)
+    end
+
     local showName = tostring(Root().MANetSocket.Showfile or ""):gsub("%.show$", "")
     if showName == "" then
-        fail("The show has no name yet. Save it once from the Backup menu first.")
-        return
+        problem("The show has no name yet. Save it once from the Backup menu first.")
+        return problems
     end
     local fileName = showName .. ".show"
 
     local internal = readDrives()
     if not internal then
-        fail("Internal drive not found, nothing was saved.")
-        return
+        problem("Internal drive not found, nothing was saved.")
+        return problems
     end
 
     local selection = loadSelection()
@@ -357,8 +356,8 @@ local function saveAll()
 
     local data, reason = saveInternal(internal, GetPath(Enums.PathType.Showfiles), fileName)
     if not data then
-        fail("%s: %s. Nothing was copied to the other drives.", internal.name, reason)
-        return
+        problem("%s: %s. Nothing was copied to the other drives.", internal.name, reason)
+        return problems
     end
     info("%s: saved.", internal.name)
 
@@ -367,14 +366,14 @@ local function saveAll()
         local _, connected = readDrives()
         local drive = matchDrives(selection, connected)[i]
         if not drive then
-            fail("%s: not connected, skipped.", wanted.name)
+            problem("%s: not connected, skipped.", wanted.name)
         else
             local copied, copyReason = copyTo(drive, fileName, data)
             if copied then
                 info("%s: saved.", drive.name)
                 good = good + 1
             else
-                fail("%s: not saved (%s).", drive.name, tostring(copyReason))
+                problem("%s: not saved (%s).", drive.name, tostring(copyReason))
             end
         end
     end
@@ -385,6 +384,24 @@ local function saveAll()
         info("Done, saved to all %d drive(s).", total)
     else
         fail("Only %d of %d drive(s) saved. See the messages above.", good, total)
+    end
+    return problems
+end
+
+-- Saves without any popup, unless something went wrong
+local function save()
+    local ok, result = pcall(saveAll)
+    if not ok then
+        fail("Stopped by an error: %s", tostring(result))
+        result = { "Stopped by an error: " .. tostring(result) }
+    end
+
+    if #result > 0 then
+        MessageBox({
+            title = "Showfile backup incomplete",
+            message = table.concat(result, "\n"),
+            commands = { { value = 1, name = "OK" } }
+        })
     end
 end
 
@@ -397,7 +414,7 @@ local function main(_, argument)
     local command = tostring(argument or ""):lower():match("^%s*(.-)%s*$")
 
     if command == "" then
-        saveAll()
+        save()
     elseif command == "config" then
         config()
     else
