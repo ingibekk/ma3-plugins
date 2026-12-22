@@ -41,9 +41,9 @@ The choice is stored in the showfile (`GlobalVars`, starting with `MDSS_`), so e
 
 1. MA3 saves the show to the internal drive, under its current name. An existing file with that name is overwritten.
 2. The plugin copies that file to `grandMA3/shared/shows` on each chosen drive and reads it back to check that it is identical.
-3. Only then does the copy replace the previous file on that drive.
+3. Only then does the previous version on that drive move to `grandMA3/shared/backups`, and the copy takes its place.
 
-Saving to a USB drive from the Backup menu also puts the previous version in the `backups` folder of that drive. This plugin does not.
+Backups are named like MA3's own, with the UTC time at which they were replaced, for example `My Show.backup_2026.12.22_15.12.56UTC.show`. The plugin never deletes them, so clear out old ones now and then.
 
 The result for each drive is shown in the **System Monitor** and the **Command Line History**.
 

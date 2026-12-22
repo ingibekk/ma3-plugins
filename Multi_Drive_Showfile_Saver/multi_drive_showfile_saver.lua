@@ -205,14 +205,15 @@ end
 -- "Select Drive <n>" followed by SaveShow is not reliable: MA3 can answer OK without writing to that drive.
 --------------------------------------------------------------------------------
 
--- Returns the folder where MA3 keeps the showfiles on an external drive
-local function showFolder(drive)
+-- Returns the folders where MA3 keeps the showfiles and their backups on an external drive
+local function showFolders(drive)
     local sep = GetPathSeparator()
     local root = drive.path:gsub("[/\\]+$", "")
     if root:lower():match("[^/\\]*$") ~= "grandma3" then
         root = root .. sep .. "grandMA3"
     end
-    return root .. sep .. "shared" .. sep .. "shows"
+    local shared = root .. sep .. "shared" .. sep
+    return shared .. "shows", shared .. "backups"
 end
 
 -- Returns "size/time" of a file, or nil if it is not there
@@ -278,11 +279,11 @@ end
 
 -- Writes the showfile to an external drive. Returns true, or false plus the reason.
 -- The new file is written next to the old one and checked before it takes its place, so pulling the drive
--- halfway never destroys the previous save.
+-- halfway never destroys the previous save. The old one moves to the backups folder, as MA3 does itself.
 local function copyTo(drive, fileName, data)
-    local folder = showFolder(drive)
+    local folder, backupFolder = showFolders(drive)
     local target = folder .. GetPathSeparator() .. fileName
-    local part, old = target .. ".part", target .. ".old"
+    local part = target .. ".part"
 
     local file, err = io.open(part, "wb")
     if not file then
@@ -310,16 +311,25 @@ local function copyTo(drive, fileName, data)
         return false, "the copy is not identical to the internal file"
     end
 
-    -- Windows can't rename over an existing file, so the old one is moved aside first
-    os.remove(old)
-    local hadOld = os.rename(target, old)
+    local backup = nil
+    if fileStamp(folder, fileName) then
+        -- Same naming as MA3, e.g. "My Show.backup_2026.12.22_15.12.56UTC.show"
+        CreateDirectoryRecursive(backupFolder)
+        backup = backupFolder .. GetPathSeparator()
+            .. fileName:gsub("%.show$", "") .. os.date("!.backup_%Y.%m.%d_%H.%M.%SUTC.show")
+        local backedUp, backupErr = os.rename(target, backup)
+        if not backedUp then
+            os.remove(part)
+            return false, "could not back up the previous version: " .. tostring(backupErr)
+        end
+    end
+
     local moved, moveErr = os.rename(part, target)
     if not moved then
-        if hadOld then os.rename(old, target) end
+        if backup then os.rename(backup, target) end
         os.remove(part)
         return false, moveErr
     end
-    os.remove(old)
     return true
 end
 
