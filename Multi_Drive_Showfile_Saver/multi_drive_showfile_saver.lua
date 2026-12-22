@@ -140,8 +140,8 @@ local function config()
     local saved = loadSelection()
     local found = matchDrives(saved, connected)
 
-    -- One checkbox per connected drive, plus one per chosen drive that is unplugged right now,
-    -- so that opening Config without all drives connected does not lose any of them
+    -- One checkbox per drive that is plugged in right now. Chosen drives that are unplugged are not listed,
+    -- so saving the settings removes them.
     local entries = {}
     for _, drive in ipairs(connected) do
         local ticked = false
@@ -151,20 +151,6 @@ local function config()
         local suffix = drive.type ~= "Removeable" and " [" .. drive.type .. "]" or ""
         table.insert(entries, { drive = drive, ticked = ticked, suffix = suffix })
     end
-    for i, drive in ipairs(saved) do
-        if not found[i] then
-            table.insert(entries, { drive = drive, ticked = true, suffix = " (not connected)" })
-        end
-    end
-
-    if #entries == 0 then
-        MessageBox({
-            title = PLUGIN_NAME,
-            message = "No extra drives found.\nConnect a USB drive and open Config again.",
-            commands = { { value = 0, name = "OK" } }
-        })
-        return
-    end
 
     -- Numbered labels keep the checkboxes in order and make every label unique
     local states = {}
@@ -173,14 +159,19 @@ local function config()
         table.insert(states, { name = entry.label, state = entry.ticked })
     end
 
+    local message = "Select the drives to save to.\nThe internal drive is always included."
+    if #entries == 0 then
+        message = "No extra drives are plugged in.\nSave Settings now means saving to the internal drive only."
+    end
+
     local result = MessageBox({
         title = PLUGIN_NAME,
-        message = "Select the drives to save to.\nThe internal drive is always included.",
+        message = message,
         commands = {
             { value = 1, name = "Save Settings" },
             { value = 0, name = "Cancel" }
         },
-        states = states
+        states = #states > 0 and states or nil
     })
 
     if not result or not result.success or result.result ~= 1 then

@@ -36,7 +36,7 @@ The XML only points to the Lua file, so always copy both. To update an installed
 2. Run `Plugin <ID> "Config"`.
 3. Tick the drives to save to and tap **Save Settings**. The internal drive is always included, so it is not in the list.
 
-Drives that are chosen but not connected stay in the list, marked `(not connected)`. Untick them to remove them.
+Config only lists the drives that are plugged in when you open it. Tapping **Save Settings** replaces the earlier choice, so a chosen drive that is unplugged at that moment is removed. **Cancel** keeps the earlier choice.
 
 The choice is stored in the showfile (`GlobalVars`, starting with `MDSS_`), so each showfile has its own. Save once after changing it.
 
@@ -52,7 +52,7 @@ The result for each drive is shown in the **System Monitor** and the **Command L
 
 ## Notes & Troubleshooting
 
-- **Not connected, skipped:** The show is still saved to all other drives.
+- **Not connected, skipped:** The show is still saved to all other drives. If you no longer use that drive, run Config without it and tap **Save Settings**.
 - **Drives with the same name:** Drives are recognized by name and path. A drive that moves to another port or drive letter is still found by its name, unless several connected drives share that name. Give each drive its own name to avoid this.
 - **Not saved (...):** The reason is in brackets, for example a full or write-protected drive. The previous file on that drive is kept, also when it could not be moved to `backups`.
 - **No new file appeared:** MA3 did not finish saving to the internal drive within 30 seconds, so nothing was copied.
