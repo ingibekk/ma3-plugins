@@ -2,6 +2,8 @@
 
 A Lua plugin for the **grandMA3** lighting console that extracts RGB colors from Color Presets (Pool `4`) and generates matching **Active**, **Inactive**, and **All** appearance pool objects for Layout View color pickers.
 
+The plugin was made for the MA3 Startshow showfile to update the appearances used in the color picker.
+
 > **Attention!** - This plugin renames the appearance pool objects for the color selectors to the names of the color preset. If you leave them as is even though you change the color of the presets the showfile will work.\
 > \
 > If you change the preset names from the default ones it will render the color picker in the showfile useless.
