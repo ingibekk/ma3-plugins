@@ -2,7 +2,7 @@
 
 **Multi Drive Showfile Saver (v1.0)** saves the current showfile to the internal drive and to every USB drive you have chosen, in one go. It runs without any popup. Only the `Config` call opens one, where you choose the extra drives.
 
-> **Tested version:** Saving to the internal drive and a USB drive works in grandMA3 onPC 2.5.1 on Windows. Not yet tested on a console. Try it with a spare showfile before you rely on it.
+> **Tested version:** Config and saving to the internal drive work in grandMA3 onPC 2.5.1 on Windows. Copying to the USB drives has only run against a simulated MA3 environment so far. Not yet tested on a console.
 
 ## Usage
 
@@ -39,9 +39,11 @@ The choice is stored in the showfile (`GlobalVars`, starting with `MDSS_`), so e
 
 ## How Saving Works
 
-1. The show is saved to the internal drive first, then to each chosen drive, under its current name. An existing file with that name is overwritten.
-2. After each save, the plugin checks that the showfile on that drive has a new size or time.
-3. At the end, the internal drive is selected again.
+1. MA3 saves the show to the internal drive, under its current name. An existing file with that name is overwritten.
+2. The plugin copies that file to `grandMA3/shared/shows` on each chosen drive and reads it back to check that it is identical.
+3. Only then does the copy replace the previous file on that drive.
+
+Saving to a USB drive from the Backup menu also puts the previous version in the `backups` folder of that drive. This plugin does not.
 
 The result for each drive is shown in the **System Monitor** and the **Command Line History**.
 
@@ -49,5 +51,6 @@ The result for each drive is shown in the **System Monitor** and the **Command L
 
 - **Not connected, skipped:** The show is still saved to all other drives.
 - **Drives with the same name:** Drives are recognized by name and path. A drive that moves to another port or drive letter is still found by its name, unless several connected drives share that name. Give each drive its own name to avoid this.
-- **MA3 accepted the save, but the file "was not found" or "looks unchanged":** The plugin could not see an updated file within 5 seconds. The message names the folder it checked, so look there. This can also appear when saving twice within a couple of seconds.
+- **Not saved (...):** The reason is in brackets, for example a full or write-protected drive. The previous file on that drive is kept.
+- **No new file appeared:** MA3 did not finish saving to the internal drive within 30 seconds, so nothing was copied.
 - **The show has no name yet:** Save it once from the Backup menu first.

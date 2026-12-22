@@ -11,8 +11,11 @@ local PLUGIN_NAME = "Multi Drive Showfile Saver"
 local VAR_COUNT  = "MDSS_DriveCount"
 local VAR_PREFIX = "MDSS_Drive"
 
--- How long to wait for a saved file to show up on a drive before reporting it as unconfirmed
-local CONFIRM_TIMEOUT = 5 -- seconds
+-- How long to wait for MA3 to finish saving to the internal drive
+local SAVE_TIMEOUT = 30 -- seconds
+
+-- How much is written to a USB drive at a time
+local COPY_CHUNK = 1024 * 1024 -- bytes
 
 local function info(fmt, ...)
     Printf("%s", PLUGIN_NAME .. ": " .. string.format(fmt, ...))
@@ -27,7 +30,7 @@ end
 --------------------------------------------------------------------------------
 
 -- Returns the internal drive and a list of all other usable drives.
--- "index" is the number used by the Drive keyword. It can change when drives are plugged in or removed.
+-- "index" is the number used by the Drive keyword.
 local function readDrives()
     local internal = nil
     local extras = {}
@@ -197,16 +200,13 @@ end
 
 --------------------------------------------------------------------------------
 -- SAVING
+--
+-- MA3 only saves to the internal drive. The finished file is then copied to the other drives, because
+-- "Select Drive <n>" followed by SaveShow is not reliable: MA3 can answer OK without writing to that drive.
 --------------------------------------------------------------------------------
 
--- Returns the folder where MA3 keeps the showfiles on a drive
+-- Returns the folder where MA3 keeps the showfiles on an external drive
 local function showFolder(drive)
-    if drive.type == "Internal" then
-        return GetPath(Enums.PathType.Showfiles)
-    end
-
-    -- Built by hand instead of with GetPathOverrideFor, which returns the "first found" path and so gives
-    -- no guarantee that it is on this drive. The folder layout is the same on every external drive.
     local sep = GetPathSeparator()
     local root = drive.path:gsub("[/\\]+$", "")
     if root:lower():match("[^/\\]*$") ~= "grandma3" then
@@ -215,17 +215,22 @@ local function showFolder(drive)
     return root .. sep .. "shared" .. sep .. "shows"
 end
 
--- Returns "size/time" of the showfile in a folder, or nil if it is not there (or can't be read)
-local function fileStamp(folder, showName)
-    local ok, stamp = pcall(function()
-        local wanted = (showName .. ".show"):lower()
-        for _, file in ipairs(DirList(folder, "*.show")) do
-            if tostring(file.name):lower() == wanted then
-                return tostring(file.size) .. "/" .. tostring(file.time)
-            end
+-- Returns "size/time" of a file, or nil if it is not there
+local function fileStamp(folder, fileName)
+    for _, file in ipairs(DirList(folder, "*.show") or {}) do
+        if tostring(file.name):lower() == fileName:lower() then
+            return tostring(file.size) .. "/" .. tostring(file.time)
         end
-    end)
-    return ok and stamp or nil
+    end
+    return nil
+end
+
+local function readFile(path)
+    local file, err = io.open(path, "rb")
+    if not file then return nil, err end
+    local data = file:read("a")
+    file:close()
+    return data, "could not read " .. path
 end
 
 -- Runs a command. Returns true if MA3 accepted it, plus its answer for error messages.
@@ -234,39 +239,88 @@ local function runCommand(command)
     return tostring(answer):lower() == "ok", tostring(answer)
 end
 
--- Saves to one drive. Returns true only if the file on that drive was seen to change.
-local function saveTo(drive, showName)
-    local folder = showFolder(drive)
-    local before = fileStamp(folder, showName)
+-- Saves to the internal drive and returns the content of the new showfile, or nil plus the reason
+local function saveInternal(internal, folder, fileName)
+    local before = fileStamp(folder, fileName)
 
-    -- Never save after a failed Select, because the show would go to the previously selected drive
-    local selected, selectAnswer = runCommand("Select Drive " .. drive.index)
+    -- The Backup menu may have left another drive selected
+    local selected, selectAnswer = runCommand("Select Drive " .. internal.index)
     if not selected then
-        fail("%s: could not select the drive (%s).", drive.name, selectAnswer)
-        return false
+        return nil, "could not select the drive (" .. selectAnswer .. ")"
     end
 
     -- Without a name the show keeps its current name, which overwrites without a confirmation popup
     local saved, saveAnswer = runCommand("SaveShow")
     if not saved then
-        fail("%s: SaveShow failed (%s).", drive.name, saveAnswer)
-        return false
+        return nil, "SaveShow failed (" .. saveAnswer .. ")"
     end
 
-    local after = nil
-    local deadline = os.time() + CONFIRM_TIMEOUT
+    -- Wait until the file is new and has stopped changing, so that no half-written file gets copied
+    local previous = nil
+    local deadline = os.time() + SAVE_TIMEOUT
     repeat
-        after = fileStamp(folder, showName)
-        if after and after ~= before then
-            info("%s: saved.", drive.name)
-            return true
+        coroutine.yield(0.3)
+        local stamp = fileStamp(folder, fileName)
+        if stamp and stamp ~= before and stamp == previous then
+            local data, err = readFile(folder .. GetPathSeparator() .. fileName)
+            if not data then
+                return nil, err
+            end
+            if tonumber(stamp:match("^%d+")) == #data and stamp == fileStamp(folder, fileName) then
+                return data
+            end
         end
-        coroutine.yield(0.2)
+        previous = stamp
     until os.time() > deadline
 
-    fail("%s: MA3 accepted the save, but '%s.show' %s in %s. Check it before relying on this backup.",
-        drive.name, showName, after and "looks unchanged" or "was not found", folder)
-    return false
+    return nil, string.format("no new '%s' appeared in %s", fileName, folder)
+end
+
+-- Writes the showfile to an external drive. Returns true, or false plus the reason.
+-- The new file is written next to the old one and checked before it takes its place, so pulling the drive
+-- halfway never destroys the previous save.
+local function copyTo(drive, fileName, data)
+    local folder = showFolder(drive)
+    local target = folder .. GetPathSeparator() .. fileName
+    local part, old = target .. ".part", target .. ".old"
+
+    local file, err = io.open(part, "wb")
+    if not file then
+        CreateDirectoryRecursive(folder) -- a new drive may not have the MA3 folders yet
+        file, err = io.open(part, "wb")
+    end
+    if not file then
+        return false, err
+    end
+
+    local written = true
+    for first = 1, #data, COPY_CHUNK do
+        written, err = file:write(data:sub(first, first + COPY_CHUNK - 1))
+        if not written then break end
+        coroutine.yield() -- keeps MA3 responsive while copying a big show
+    end
+    local closed, closeErr = file:close()
+    if not written or not closed then
+        os.remove(part)
+        return false, err or closeErr
+    end
+
+    if readFile(part) ~= data then
+        os.remove(part)
+        return false, "the copy is not identical to the internal file"
+    end
+
+    -- Windows can't rename over an existing file, so the old one is moved aside first
+    os.remove(old)
+    local hadOld = os.rename(target, old)
+    local moved, moveErr = os.rename(part, target)
+    if not moved then
+        if hadOld then os.rename(old, target) end
+        os.remove(part)
+        return false, moveErr
+    end
+    os.remove(old)
+    return true
 end
 
 local function saveAll()
@@ -275,6 +329,7 @@ local function saveAll()
         fail("The show has no name yet. Save it once from the Backup menu first.")
         return
     end
+    local fileName = showName .. ".show"
 
     local internal = readDrives()
     if not internal then
@@ -283,40 +338,43 @@ local function saveAll()
     end
 
     local selection = loadSelection()
-    local total, good = #selection + 1, 0
+    local total, good = #selection + 1, 1
 
     info("Saving '%s' to %d drive(s)...", showName, total)
     if #selection == 0 then
         info("No extra drives chosen. Run this plugin with the argument \"Config\" to choose them.")
     end
 
-    -- The internal drive goes first, so there is always a fresh local copy even if a USB drive fails
-    local ok, err = pcall(function()
-        if saveTo(internal, showName) then good = good + 1 end
+    local data, reason = saveInternal(internal, GetPath(Enums.PathType.Showfiles), fileName)
+    if not data then
+        fail("%s: %s. Nothing was copied to the other drives.", internal.name, reason)
+        return
+    end
+    info("%s: saved.", internal.name)
 
-        for i, wanted in ipairs(selection) do
-            -- Look the drives up again each time, because the numbers shift if one is unplugged meanwhile
-            local _, connected = readDrives()
-            local drive = matchDrives(selection, connected)[i]
-            if not drive then
-                fail("%s: not connected, skipped.", wanted.name)
-            elseif saveTo(drive, showName) then
+    for i, wanted in ipairs(selection) do
+        -- Look the drives up again each time, in case one is unplugged meanwhile
+        local _, connected = readDrives()
+        local drive = matchDrives(selection, connected)[i]
+        if not drive then
+            fail("%s: not connected, skipped.", wanted.name)
+        else
+            local copied, copyReason = copyTo(drive, fileName, data)
+            if copied then
+                info("%s: saved.", drive.name)
                 good = good + 1
+            else
+                fail("%s: not saved (%s).", drive.name, tostring(copyReason))
             end
         end
-    end)
+    end
 
-    -- Always leave the internal drive selected, so that later saves and loads behave as usual
-    Cmd("Select Drive " .. internal.index)
     SyncFS() -- flush to disk, so the USB drives can be unplugged
 
-    if not ok then
-        fail("Stopped by an error: %s", tostring(err))
-    end
     if good == total then
         info("Done, saved to all %d drive(s).", total)
     else
-        fail("Only %d of %d drive(s) confirmed. See the messages above.", good, total)
+        fail("Only %d of %d drive(s) saved. See the messages above.", good, total)
     end
 end
 
