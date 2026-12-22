@@ -91,13 +91,20 @@ end
 -- SETTINGS (stored in the showfile)
 --------------------------------------------------------------------------------
 
+-- For a missing variable, GetVar returns no value at all instead of nil, and tonumber(GetVar(...)) then
+-- stops with an error. Going through a local variable turns that into a normal nil.
+local function readVar(vars, name)
+    local value = GetVar(vars, name)
+    return value
+end
+
 local function loadSelection()
     local vars = GlobalVars()
     local selection = {}
 
-    for i = 1, tonumber(GetVar(vars, VAR_COUNT)) or 0 do
-        local name = GetVar(vars, VAR_PREFIX .. i .. "_Name")
-        local path = GetVar(vars, VAR_PREFIX .. i .. "_Path")
+    for i = 1, tonumber(readVar(vars, VAR_COUNT)) or 0 do
+        local name = readVar(vars, VAR_PREFIX .. i .. "_Name")
+        local path = readVar(vars, VAR_PREFIX .. i .. "_Path")
         if name ~= nil and path ~= nil then
             table.insert(selection, { name = tostring(name), path = tostring(path) })
         end
@@ -108,7 +115,7 @@ end
 
 local function storeSelection(selection)
     local vars = GlobalVars()
-    local oldCount = tonumber(GetVar(vars, VAR_COUNT)) or 0
+    local oldCount = tonumber(readVar(vars, VAR_COUNT)) or 0
 
     for i, drive in ipairs(selection) do
         SetVar(vars, VAR_PREFIX .. i .. "_Name", drive.name)
@@ -208,8 +215,8 @@ end
 
 -- Runs a command. Returns true if MA3 accepted it, plus its answer for error messages.
 local function runCommand(command)
-    local answer = tostring(Cmd(command))
-    return answer:lower() == "ok", answer
+    local answer = Cmd(command)
+    return tostring(answer):lower() == "ok", tostring(answer)
 end
 
 -- Saves to one drive. Returns true only if the file on that drive was seen to change.
