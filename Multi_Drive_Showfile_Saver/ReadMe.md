@@ -1,14 +1,14 @@
-# Multi Drive Showfile Saver (v1.1) — grandMA3 Lua Plugin
+# Multi Drive Showfile Saver (v1.2) — grandMA3 Lua Plugin
 
-**Multi Drive Showfile Saver (v1.1)** saves the current showfile to the internal drive and to every USB drive you have chosen, in one go. It runs without any popup. Only the `Config` call opens one, where you choose the extra drives.
+**Multi Drive Showfile Saver (v1.2)** saves the current showfile to the internal drive and to every USB drive you have chosen, in one go. It runs without a popup when everything is saved, and warns you with one if a drive is missing or a save fails. The `Config` call opens a popup where you choose the extra drives.
 
-> **Tested version:** Works in grandMA3 onPC 2.5.1 on Windows, saving to the internal drive and two USB drives, with backups. Not yet tested on a console, and importing the XML (Method 2) is not tested yet.
+> **Tested version:** Works in grandMA3 onPC 2.5.1 on Windows, saving to the internal drive and two USB drives, with backups. Not yet tested on a console, and importing the XML (Method 2) and the failure popup are not tested in MA3 yet.
 
 ## Usage
 
 | Command | What it does |
 | :--- | :--- |
-| `Plugin <ID>` | Saves straight away, without a popup. Tapping the plugin tile does the same. |
+| `Plugin <ID>` | Saves straight away. A popup only appears if something went wrong. Tapping the plugin tile does the same. |
 | `Plugin <ID> "Config"` | Opens the popup for choosing the extra drives. |
 
 Both commands can be used in a macro line.
@@ -48,7 +48,7 @@ The choice is stored in the showfile (`GlobalVars`, starting with `MDSS_`), so e
 
 Backups are named like MA3's own, with the UTC time at which they were replaced, for example `My Show.backup_2026.12.22_15.12.56UTC.show`. The plugin never deletes them, so clear out old ones now and then.
 
-The result for each drive is shown in the **System Monitor** and the **Command Line History**.
+The result for each drive is shown in the **System Monitor** and the **Command Line History**. If a drive is missing or a save fails, the popup **Showfile backup incomplete** also lists what went wrong. It stays open until you tap **OK**, and all other drives have been saved to by then.
 
 ## Notes & Troubleshooting
 
