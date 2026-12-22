@@ -1,8 +1,8 @@
-# Multi Drive Showfile Saver (v1.0) — grandMA3 Lua Plugin
+# Multi Drive Showfile Saver (v1.1) — grandMA3 Lua Plugin
 
-**Multi Drive Showfile Saver (v1.0)** saves the current showfile to the internal drive and to every USB drive you have chosen, in one go. It runs without any popup. Only the `Config` call opens one, where you choose the extra drives.
+**Multi Drive Showfile Saver (v1.1)** saves the current showfile to the internal drive and to every USB drive you have chosen, in one go. It runs without any popup. Only the `Config` call opens one, where you choose the extra drives.
 
-> **Tested version:** Config and saving to the internal drive plus two USB drives work in grandMA3 onPC 2.5.1 on Windows. Keeping backups on the USB drives has only run against a simulated MA3 environment so far. Not yet tested on a console.
+> **Tested version:** Works in grandMA3 onPC 2.5.1 on Windows, saving to the internal drive and two USB drives, with backups. Not yet tested on a console, and importing the XML (Method 2) is not tested yet.
 
 ## Usage
 
@@ -25,7 +25,10 @@ Both commands can be used in a macro line.
 ### Method 2: Import via USB / Library
 
 1. Copy `multi_drive_showfile_saver.lua` and `multi_drive_showfile_saver.xml` to the `gma3_library/datapools/plugins` folder (on a USB drive: `grandMA3/gma3_library/datapools/plugins`).
-2. Edit an empty slot in the **Plugins** pool, tap **Import** and select the plugin.
+2. Edit an empty slot in the **Plugins** pool and tap **Import**.
+3. Select the drive and `multi_drive_showfile_saver.xml`, then tap **Import**.
+
+The XML only points to the Lua file, so always copy both. To update an installed plugin, replace the Lua code (Method 1) or import both files again. Your chosen drives are kept.
 
 ## Config
 
@@ -51,6 +54,6 @@ The result for each drive is shown in the **System Monitor** and the **Command L
 
 - **Not connected, skipped:** The show is still saved to all other drives.
 - **Drives with the same name:** Drives are recognized by name and path. A drive that moves to another port or drive letter is still found by its name, unless several connected drives share that name. Give each drive its own name to avoid this.
-- **Not saved (...):** The reason is in brackets, for example a full or write-protected drive. The previous file on that drive is kept.
+- **Not saved (...):** The reason is in brackets, for example a full or write-protected drive. The previous file on that drive is kept, also when it could not be moved to `backups`.
 - **No new file appeared:** MA3 did not finish saving to the internal drive within 30 seconds, so nothing was copied.
 - **The show has no name yet:** Save it once from the Backup menu first.
