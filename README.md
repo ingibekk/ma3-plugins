@@ -11,12 +11,7 @@
 | 💾 **[Multi Drive Showfile Saver](Multi_Drive_Showfile_Saver/ReadMe.md)** | One tap saves your show to the internal drive **and** every USB drive you choose. It checks each copy and warns you if a drive is missing or a save fails. |
 | 🏷️ **[Sequential Pool Labeler](Sequential_Pool_Labeler/ReadMe.md)** | Names a whole range of groups, sequences, macros, appearances or presets in one go. `Color X Group 1` becomes `Color 1 Group 1`, `Color 2 Group 1`, and so on. |
 | 🌊 **[Phaser Manager](Phaser_Manager/ReadMe.md)** | Switches all your dimmer, position or color phasers off together, then brings back the ones that were running. Made for the MA3 Startshow showfile. |
-
-## 🚧 Not in the Repo Yet
-
-This one has a readme you can explore, but **no script to download yet**:
-
-- 🎨 **[Startshow Color Updater](Startshow_Color_Updater/ReadMe.md)** makes the Startshow color picker match your own color presets.
+| 🎨 **[Startshow Color Updater](Startshow_Color_Updater/ReadMe.md)** | Changed your color presets? This updates the color picker in the MA3 Startshow showfile to match them. |
 
 ## ⚡ Quick Start
 
