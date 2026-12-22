@@ -1,16 +1,34 @@
-# grandMA3 Lua Plugins
+# 🎛️ grandMA3 Lua Plugins
 
-A curated collection of Lua plugins and utilities for **grandMA3** lighting consoles and onPC stations.
+**Less button-pushing, more show! 🚀** Lua plugins for **grandMA3** that take the repetitive work out of programming, busking and backing up your shows.
 
-> **Show-File Safety Notice:** Plugins can modify patches, sequences, cues, pools, and show data. Always test scripts on a backup show file or offline onPC station before running them live.
+> ⚠️ **Protect your show first!** These plugins can change or overwrite show data. Try them on a copy of your showfile, preferably in onPC, before using them live.
 
-## Repository Layout
+## 🔌 Ready to Grab
 
-Each plugin lives in its own folder under `plugins/`:
+| Plugin | What it does for you |
+| :--- | :--- |
+| 💾 **[Multi Drive Showfile Saver](Multi_Drive_Showfile_Saver/ReadMe.md)** | One tap saves your show to the internal drive **and** every USB drive you choose. It checks each copy and warns you if a drive is missing or a save fails. |
+| 🏷️ **[Sequential Pool Labeler](Sequential_Pool_Labeler/ReadMe.md)** | Names a whole range of groups, sequences, macros, appearances or presets in one go. `Color X Group 1` becomes `Color 1 Group 1`, `Color 2 Group 1`, and so on. |
+| 🌊 **[Phaser Manager](Phaser_Manager/ReadMe.md)** | Switches all your dimmer, position or color phasers off together, then brings back the ones that were running. Made for the MA3 Startshow showfile. |
 
-```text
-plugins/
-└── <plugin-name>/
-    ├── plugin.lua      # Main Lua script
-    ├── plugin.xml      # Optional MA3 export metadata
-    └── README.md       # Tested MA3 version, arguments, and usage notes
+## 🚧 Not in the Repo Yet
+
+This one has a readme you can explore, but **no script to download yet**:
+
+- 🎨 **[Startshow Color Updater](Startshow_Color_Updater/ReadMe.md)** makes the Startshow color picker match your own color presets.
+
+## ⚡ Quick Start
+
+1. 📂 Open the plugin's folder and copy the contents of its `.lua` file.
+2. ➕ In grandMA3, edit an empty slot in the **Plugins** pool and insert a Lua component.
+3. 📋 Paste the code, save it, and label the plugin.
+4. 🎉 Follow the plugin's own readme for settings and commands, then run it!
+
+## 🧪 Tested Versions
+
+Multi Drive Showfile Saver has been tested in **grandMA3 onPC 2.5.1 on Windows**, but not on a console yet. Phaser Manager is written for **grandMA3 v2.5**. For anything else, check the plugin's readme and test it in your own setup.
+
+## 📄 License
+
+Free to use, change and share under the [MIT License](LICENSE). Have a great show! 🎶
