@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<GMA3 DataVersion="2.0.2.0">
+	<UserPlugin Name="Phaser Manager" Version="1.0.0.0">
+		<ComponentLua Name="Phaser_Manager" FileName="Phaser_Manager.lua" />
+	</UserPlugin>
+</GMA3>
