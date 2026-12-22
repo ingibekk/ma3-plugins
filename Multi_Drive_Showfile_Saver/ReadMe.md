@@ -2,7 +2,7 @@
 
 **Multi Drive Showfile Saver (v1.0)** saves the current showfile to the internal drive and to every USB drive you have chosen, in one go. It runs without any popup. Only the `Config` call opens one, where you choose the extra drives.
 
-> **Tested version:** Config and saving to the internal drive work in grandMA3 onPC 2.5.1 on Windows. Copying to the USB drives has only run against a simulated MA3 environment so far. Not yet tested on a console.
+> **Tested version:** Config and saving to the internal drive plus two USB drives work in grandMA3 onPC 2.5.1 on Windows. Keeping backups on the USB drives has only run against a simulated MA3 environment so far. Not yet tested on a console.
 
 ## Usage
 
