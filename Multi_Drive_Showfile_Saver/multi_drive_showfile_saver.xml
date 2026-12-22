@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<GMA3 DataVersion="2.0.2.0">
+	<UserPlugin Name="Multi Drive Showfile Saver" Version="1.1.0.0">
+		<ComponentLua Name="multi_drive_showfile_saver" FileName="multi_drive_showfile_saver.lua" />
+	</UserPlugin>
+</GMA3>
