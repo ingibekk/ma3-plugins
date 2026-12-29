@@ -1,4 +1,4 @@
-# Phaser Manager — grandMA3 Lua Plugin
+# Phaser Manager (v1.1) — grandMA3 Lua Plugin
 
 **Phaser Manager** gives your dimmer, position and color phasers one on/off switch each. Turning a switch off remembers which phasers were running and stops them. Turning it back on restores them.
 
@@ -6,7 +6,7 @@ If you start one of the phasers yourself while its switch is off, the plugin not
 
 Made for the MA3 Startshow showfile, but it works in any showfile that uses the sequence names below.
 
-> **Tested version:** Written for grandMA3 v2.5. Importing the XML (Method 2) is not tested yet. Try the plugin on a copy of your showfile first.
+> **Tested version:** Written for grandMA3 v2.5. Version 1.1, including Setup, has only been run in a simulation, not in onPC or on a console. Importing the XML (Method 2) is not tested yet. Try the plugin on a copy of your showfile first.
 
 ## Required Sequences
 
@@ -22,7 +22,15 @@ The plugin finds your phasers by the end of the sequence name. Capitals and the 
 
 ### FX Manager sequences
 
-Create one sequence per group to act as the switch, with these exact names and commands:
+Each group needs one sequence to act as its switch. The plugin can create them for you:
+
+1. Install the plugin (see below) and run `Plugin "Phaser Manager" "setup"`.
+2. Enter the number for the first sequence. The suggested number is the first one after your existing sequences.
+3. Tap **Create**, then assign the new sequences to executors or a layout with **Toggle**.
+
+Setup only creates the sequences that are missing. It never changes or overwrites an existing sequence, and stops if a number is already in use.
+
+To make them by hand instead, use these exact names and commands:
 
 | Sequence name | Cue 1 command | OffCue command |
 | :--- | :--- | :--- |
@@ -57,7 +65,9 @@ Plugin "Phaser Manager"
 
 ## Commands
 
-Use these in cues or macros as `Lua "Phaser_Manager('<command>')"`:
+`Plugin "Phaser Manager" "setup"` creates the missing FX Manager sequences.
+
+Use the commands below in cues or macros as `Lua "Phaser_Manager('<command>')"`:
 
 | Command | What it does |
 | :--- | :--- |
@@ -71,7 +81,8 @@ Use these in cues or macros as `Lua "Phaser_Manager('<command>')"`:
 
 - **Nothing happens when a switch is used:** Run the plugin once after loading the showfile.
 - **"No sequences matching ... found":** Check that the sequence names end exactly as shown above.
-- **The switch turns itself back on:** This is normal if you started a phaser by hand. It can also happen if a phaser takes longer than about 0.35 seconds to turn off, so keep its off time short.
-- **Phasers don't come back:** Sending `off` twice in a row replaces the saved state with "nothing running".
+- **The switch turns itself back on:** This is normal if you started a phaser by hand.
+- **The switch stays off after starting a phaser by hand:** A phaser that is still fading out when you restart it is not noticed. Wait for its off fade to finish first.
+- **"is not complete" during Setup:** MA3 did not accept a name or command. Check that sequence against the table above.
 - **Moving sequences:** The saved state uses sequence numbers, so don't renumber phaser sequences while a switch is off.
 - **Showfile variables used:** `DimPhaserStateSnapshot`, `PosPhaserStateSnapshot` and `ColPhaserStateSnapshot`.
